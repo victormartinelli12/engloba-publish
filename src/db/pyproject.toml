@@ -1,0 +1,17 @@
+[project]
+name = "db"
+version = "0.1.0"
+description = "simple seed project to engloba system database"
+authors = [
+    {name = "victormartinelli12",email = "victorsabiadao@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "requests (>=2.33.1,<3.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
