@@ -14,7 +14,10 @@ public sealed class ReportRepository(AppDbContex db) : Repository<Report>(db), I
 
     public async Task<Report?> FindReportByIdAsync(Guid id)
     {
-        return await GetById(id);
+        return await DbSet
+            .Include(x => x.User)
+                .ThenInclude(x => x.Member)
+            .FirstOrDefaultAsync(x => x.Id == id);
     }
 
     public async Task<IQueryable<Report>> GetReportsOfMonth(int month, int year)

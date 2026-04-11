@@ -8,25 +8,30 @@ namespace EnglobaSystem.Api.Infrastructure.Data.Config;
 public class ReportConfiguration : IEntityTypeConfiguration<Report>
 {
     public void Configure(EntityTypeBuilder<Report> builder)
-    {
-        builder.ToTable("Reports");
-        builder.HasKey(r => r.Id);
+{
+    builder.ToTable("Reports");
+    builder.HasKey(r => r.Id);
 
-        builder.Property(r => r.ReadId).ValueGeneratedOnAdd();
-        
-        builder.Property(r => r.StartTime).IsRequired();
-        builder.Property(r => r.EndTime);
-        builder.Property(r => r.TotalTime).IsRequired();
+    builder.Property(r => r.ReadId).ValueGeneratedOnAdd();
+    
+    builder.Property(r => r.StartTime).IsRequired();
+    builder.Property(r => r.EndTime); // Já é opcional por padrão se for DateTime?
 
-        builder.Property(r => r.ReportStatus)
-            .HasConversion(v => v.ToString(), v => (EReportStatus)Enum.Parse(typeof(EReportStatus), v))
-            .IsRequired();
+    // ALTERAÇÃO AQUI: Remova o IsRequired()
+    builder.Property(r => r.TotalTime)
+        .HasColumnType("interval")
+        .IsRequired(false); // Agora permite NULL no banco
 
-        builder.HasOne(r => r.User)
-            .WithMany()
-            .HasForeignKey(r => r.UserId)
-            .OnDelete(DeleteBehavior.Restrict); 
+    // ALTERAÇÃO AQUI: Remova o IsRequired() e trate a conversão para nulo
+    builder.Property(r => r.ReportStatus)
+        .HasConversion(
+            v => v.ToString(), 
+            v => string.IsNullOrEmpty(v) ? (EReportStatus?)null : (EReportStatus)Enum.Parse(typeof(EReportStatus), v))
+        .IsRequired(false); // Agora permite NULL no banco
 
-        builder.Property(r => r.TotalTime).HasColumnType("interval");
-    }
+    builder.HasOne(r => r.User)
+        .WithMany()
+        .HasForeignKey(r => r.UserId)
+        .OnDelete(DeleteBehavior.Restrict); 
+}
 }

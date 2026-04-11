@@ -14,6 +14,8 @@ public sealed class StartReportUseCase(IUnitOfWork uow)
         await uow.Reports.CreateReport(report);
         await uow.CommitAsync();
 
-        return report.ToResponse();
+        var newReport = await uow.Reports.FindReportByIdAsync(report.Id);
+
+        return newReport!.ToResponse();
     }
 }

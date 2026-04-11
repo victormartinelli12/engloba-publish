@@ -97,13 +97,12 @@ namespace EnglobaSystem.Api.Infrastructure.Data.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ReadId"));
 
                     b.Property<string>("ReportStatus")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("StartTime")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<TimeSpan>("TotalTime")
+                    b.Property<TimeSpan?>("TotalTime")
                         .HasColumnType("interval");
 
                     b.Property<DateTime?>("UpdatedAt")

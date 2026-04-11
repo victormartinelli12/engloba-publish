@@ -9,8 +9,8 @@ public sealed class Report : Entity
     public User? User { get; private set; }
     public DateTime StartTime { get; private set; } = DateTime.UtcNow;
     public DateTime? EndTime { get; private set; }
-    public TimeSpan TotalTime { get; private set; }
-    public EReportStatus ReportStatus { get; private set; }
+    public TimeSpan? TotalTime { get; private set; }
+    public EReportStatus? ReportStatus { get; private set; } 
 
     public static class Factory
     {
