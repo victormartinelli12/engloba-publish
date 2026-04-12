@@ -7,7 +7,7 @@ public static class ReportEndpoints
 {
     public static void MapReportEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/reports")
+        var group = app.MapGroup("api/reports")
             .WithTags("Reports");
 
         group.MapPost("/start/{userId:guid}", async (
@@ -23,6 +23,14 @@ public static class ReportEndpoints
             [FromServices] FinishReportUseCase useCase) =>
         {
             var response = await useCase.ExecuteAsync(reportId);
+            return Results.Ok(response);
+        });
+
+        group.MapPatch("/finish-active/{userId:guid}", async (
+            Guid userId,
+            [FromServices] FinishActiveReportByUserIdUseCase useCase) =>
+        {
+            var response = await useCase.ExecuteAsync(userId);
             return Results.Ok(response);
         });
 

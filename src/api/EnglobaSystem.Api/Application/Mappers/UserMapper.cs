@@ -8,6 +8,7 @@ public static class UserMapper
     public static UserResponse ToResponse(this User user)
     {
         return new UserResponse(
+            user.Id,
             user.ReadId,
             user.Email,
             user.Role.ToString(),

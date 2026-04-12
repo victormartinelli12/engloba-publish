@@ -1,3 +1,4 @@
+using EnglobaSystem.Api.Application.UseCases.Auth;
 using EnglobaSystem.Api.Application.UseCases.Members;
 using EnglobaSystem.Api.Application.UseCases.Reports;
 using EnglobaSystem.Api.Application.UseCases.Users;
@@ -12,6 +13,9 @@ public static class DependencyInjection
         services.AddScoped<CreateMemberUseCase>();
         services.AddScoped<GetMemberByIdUseCase>();
         services.AddScoped<GetBirthdaysOfMonthUseCase>();
+        services.AddScoped<InactivateMemberUseCase>();
+
+        services.AddScoped<LoginUseCase>();
         
         services.AddScoped<CreateUserUseCase>();
         services.AddScoped<ListUsersUseCase>();
@@ -19,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<UpdatePasswordUseCase>();
 
         services.AddScoped<FinishReportUseCase>();
+        services.AddScoped<FinishActiveReportByUserIdUseCase>();
         services.AddScoped<GetReportsOfMonthUseCase>();
         services.AddScoped<StartReportUseCase>();
         

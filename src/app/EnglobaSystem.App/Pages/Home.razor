@@ -1,0 +1,400 @@
+﻿@page "/"
+@using EnglobaSystem.Shared.DTOs.Response
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@attribute [Authorize]
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>Engloba System - Home</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div class="container-fluid mt-4" @onclick="CloseMenu">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2>Membros Ativos</h2>
+                    @* Debug visual das Roles - você pode remover após validar *@
+                    <small class="text-muted">Logado como: @context.User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Email)?.Value | Roles: @string.Join(", ", context.User.Claims.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value))</small>
+                </div>
+                <div>
+                    <button class="btn btn-outline-primary" @onclick="VerAniversariantes">🎂 Aniversariantes</button>
+                    @if (IsAdminOrHR(context.User))
+                    {
+                        <button class="btn btn-outline-secondary ms-2" @onclick="PrepararRelatorioMensal">📊 Relatórios</button>
+                    }
+                </div>
+            </div>
+
+            @if (users == null)
+            {
+                <div class="text-center mt-5">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p>Carregando membros...</p>
+                </div>
+            }
+            else
+            {
+                <table class="table table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Nome</th>
+                            <th>E-mail</th>
+                            <th>Cargo</th>
+                            <th>Nível</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in users)
+                        {
+                            <tr @oncontextmenu:preventDefault="true" 
+                                @oncontextmenu="(e) => ShowContextMenu(e, user)"
+                                style="cursor: context-menu;">
+                                <td>@user.ReadId</td>
+                                <td>@user.Member.FullName</td>
+                                <td>@user.Email</td>
+                                <td>@user.Role</td>
+                                <td>@user.AccessLevel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        @* --- MENU DE CONTEXTO --- *@
+        <div class="context-menu @(showMenu ? "show" : "")" 
+             style="left: @(menuX)px; top: @(menuY)px;">
+            
+            <div class="context-menu-item" @onclick="AbrirPlantao">🟢 Abrir Plantão</div>
+            <div class="context-menu-item" @onclick="FecharPlantao">🔴 Fechar Plantão</div>
+
+            @if (IsAdminOrHR(context.User))
+            {
+                <div class="context-menu-divider"></div>
+                <div class="context-menu-item" @onclick="PrepararAlterarSenha">🔑 Alterar Senha</div>
+                <div class="context-menu-item" @onclick="PrepararAlterarAcesso">🛡️ Nível de Acesso</div>
+                <div class="context-menu-item text-danger" @onclick="InativarMembro">❌ Desativar Membro</div>
+            }
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="container mt-5 text-center">
+            <div class="alert alert-danger">Você não tem permissão para acessar esta página.</div>
+        </div>
+    </NotAuthorized>
+</AuthorizeView>
+
+@* --- MODAIS (Permanecem iguais) --- *@
+@if (showPasswordModal)
+{
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nova Senha para @selectedUser?.Member.FullName</h5>
+                    <button type="button" class="btn-close" @onclick="() => showPasswordModal = false"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="password" class="form-control" @bind="newPassword" placeholder="Mínimo 8 caracteres" />
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary w-100" @onclick="ConfirmarAlterarSenha">Atualizar Senha</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showAccessModal)
+{
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nível de Acesso: @selectedUser?.Member.FullName</h5>
+                    <button type="button" class="btn-close" @onclick="() => showAccessModal = false"></button>
+                </div>
+                <div class="modal-body">
+                    <select class="form-select" @bind="newAccessLevel">
+                        <option value="User">User</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary w-100" @onclick="ConfirmarAlterarAcesso">Salvar Alteração</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (showBirthdayModal)
+{
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">🎂 Aniversariantes de @DateTime.Now.ToString("MMMM")</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => showBirthdayModal = false"></button>
+                </div>
+                <div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+                    @if (birthdays == null) { <div class="text-center"><div class="spinner-border"></div></div> }
+                    else if (!birthdays.Any()) { <p class="text-center">Nenhum aniversariante este mês.</p> }
+                    else {
+                        <ul class="list-group">
+                            @foreach (var m in birthdays) {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>@m.FullName</span>
+                                    <span class="badge bg-info text-dark">@m.BirthDate.ToString("dd/MM")</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* --- MODAL: RELATÓRIO MENSAL --- *@
+@if (showReportModal)
+{
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title">📊 Relatório de Plantões Individuais</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => showReportModal = false"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold">Mês:</label>
+                            <select class="form-select" @bind="selectedMonth">
+                                @for (int i = 1; i <= 12; i++)
+                                {
+                                    <option value="@i">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(i)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Ano:</label>
+                            <input type="number" class="form-control" @bind="selectedYear" />
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button class="btn btn-primary w-100 shadow-sm" @onclick="GerarRelatorio">
+                                <i class="bi bi-search"></i> Gerar
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (monthlyReports == null) 
+                    { 
+                        <div class="text-center py-4 text-muted">
+                            <p>Selecione o período acima e clique em <strong>Gerar</strong>.</p>
+                        </div>
+                    }
+                    else if (!monthlyReports.Any()) 
+                    { 
+                        <div class="alert alert-warning text-center">
+                            Nenhum registro de plantão encontrado para este período.
+                        </div>
+                    }
+                    else {
+                        <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light sticky-top">
+                                    <tr>
+                                        <th>Membro</th>
+                                        <th>Data de Início</th>
+                                        <th class="text-center">Duração</th>
+                                        <th class="text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var rep in monthlyReports) {
+                                        <tr>
+                                            <td class="fw-bold">@rep.MemberName</td>
+                                            <td>@rep.DateDisplay</td> @* USANDO A STRING FORMATADA PELA API *@
+                                            <td class="text-center">@rep.TotalHours.ToString("F2")h</td>
+                                            <td class="text-center">
+                                                @if (rep.Status.Equals("Completed", StringComparison.OrdinalIgnoreCase))
+                                                {
+                                                    <span class="badge bg-success px-3">Concluído</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger px-3">Incompleto</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="() => showReportModal = false">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<UserResponse>? users;
+    private List<MemberResponse>? birthdays;
+    private bool showMenu, showPasswordModal, showBirthdayModal, showAccessModal;
+    private double menuX, menuY;
+    private UserResponse? selectedUser;
+    private string newPassword = "";
+    private string newAccessLevel = "User";
+    private bool showReportModal;
+    private int selectedMonth = DateTime.Now.Month;
+    private int selectedYear = DateTime.Now.Year;
+    private List<MonthlyReportResponse>? monthlyReports;
+
+    protected override async Task OnInitializedAsync() => await LoadUsers();
+
+    private async Task LoadUsers() => users = await Http.GetFromJsonAsync<List<UserResponse>>("api/users?skip=0&take=50");
+
+    private void ShowContextMenu(MouseEventArgs e, UserResponse user)
+    {
+        selectedUser = user;
+        menuX = e.ClientX;
+        menuY = e.ClientY;
+        showMenu = true;
+    }
+
+    private void CloseMenu() => showMenu = false;
+
+    private bool IsAdminOrHR(ClaimsPrincipal user)
+    {
+        return user.Claims.Any(c => 
+            c.Type == ClaimTypes.Role && 
+            (c.Value == "Admin" || c.Value == "HR")
+        );
+    }
+
+    private async Task AbrirPlantao()
+    {
+        var res = await Http.PostAsync($"api/reports/start/{selectedUser?.Id}", null);
+        await JS.InvokeVoidAsync("alert", res.IsSuccessStatusCode ? "✅ Plantão Iniciado!" : "⚠️ Já existe um plantão aberto.");
+        CloseMenu();
+    }
+
+    private async Task FecharPlantao()
+    {
+        var res = await Http.PatchAsync($"api/reports/finish-active/{selectedUser?.Id}", null);
+        await JS.InvokeVoidAsync("alert", res.IsSuccessStatusCode ? "🔴 Plantão Encerrado!" : "⚠️ Nenhum plantão ativo.");
+        CloseMenu();
+    }
+
+    private async Task InativarMembro()
+    {
+        if (selectedUser == null) return;
+
+        if (await JS.InvokeAsync<bool>("confirm", $"Deseja realmente desligar {selectedUser.Member.FullName}?"))
+        {
+            // CORREÇÃO: A URL deve seguir o que está no MapMemberEndpoints (inactivate/id)
+            var response = await Http.PatchAsync($"api/members/inactivate/{selectedUser.Id}", null);
+            
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadUsers();
+                await JS.InvokeVoidAsync("alert", "✅ Membro inativado com sucesso.");
+            }
+            else
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"Erro ao inativar: {error}");
+                await JS.InvokeVoidAsync("alert", $"❌ Erro {response.StatusCode}: {error}");
+            }
+        }
+        CloseMenu();
+    }
+
+    private void PrepararAlterarSenha() { newPassword = ""; showPasswordModal = true; CloseMenu(); }
+
+    private async Task ConfirmarAlterarSenha()
+    {
+        if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 8) 
+        { 
+            await JS.InvokeVoidAsync("alert", "A senha precisa ter pelo menos 8 caracteres."); 
+            return; 
+        }
+
+        // Enviando como NewPassword para bater com o DTO da API
+        var req = new { UserId = selectedUser?.Id, NewPassword = newPassword };
+        var res = await Http.PatchAsJsonAsync("api/users/password", req);
+
+        if (res.IsSuccessStatusCode) 
+        { 
+            await JS.InvokeVoidAsync("alert", "✅ Senha atualizada com sucesso!"); 
+            showPasswordModal = false; 
+        }
+        else 
+        {
+            var errorBody = await res.Content.ReadAsStringAsync();
+            await JS.InvokeVoidAsync("alert", $"❌ Erro: {errorBody}"); 
+        }
+    }
+
+    private void PrepararAlterarAcesso() { newAccessLevel = selectedUser?.AccessLevel ?? "User"; showAccessModal = true; CloseMenu(); }
+
+    private async Task ConfirmarAlterarAcesso()
+    {
+        var req = new { UserId = selectedUser?.Id, AccessLevel = newAccessLevel };
+        var res = await Http.PatchAsJsonAsync("api/users/access-level", req);
+        
+        if (res.IsSuccessStatusCode) 
+        { 
+            await JS.InvokeVoidAsync("alert", "✅ Nível de acesso alterado!"); 
+            await LoadUsers(); 
+            showAccessModal = false; 
+        }
+        else
+        {
+            await JS.InvokeVoidAsync("alert", "❌ Erro ao alterar nível de acesso.");
+        }
+    }
+
+    private async Task VerAniversariantes()
+    {
+        showBirthdayModal = true;
+        birthdays = await Http.GetFromJsonAsync<List<MemberResponse>>($"api/members/birthdays/{DateTime.Now.Month}");
+    }
+
+    private void PrepararRelatorioMensal()
+    {
+        showReportModal = true;
+        monthlyReports = null;
+    }
+
+    private async Task GerarRelatorio()
+    {
+        try 
+        {
+            var url = $"api/reports/monthly?month={selectedMonth}&year={selectedYear}";
+            var response = await Http.GetAsync(url);
+            var rawJson = await response.Content.ReadAsStringAsync();
+            
+            // ISSO AQUI É A CHAVE:
+            Console.WriteLine($"DEBUG API JSON: {rawJson}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                // Usamos o rawJson para desserializar manualmente e ver onde falha
+                monthlyReports = System.Text.Json.JsonSerializer.Deserialize<List<MonthlyReportResponse>>(rawJson, 
+                    new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro fatal: {ex.Message}");
+        }
+    }
+}

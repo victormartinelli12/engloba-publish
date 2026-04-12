@@ -1,0 +1,38 @@
+@page "/login"
+@using EnglobaSystem.App.Services
+@inject AuthService AuthService
+@inject NavigationManager NavManager
+
+<h3>Login - Engloba System</h3>
+
+<div class="card p-4" style="max-width: 400px;">
+    <input @bind="email" placeholder="E-mail" class="form-control mb-2" />
+    <input @bind="password" type="password" placeholder="Senha" class="form-control mb-2" />
+    <button class="btn btn-primary w-100" @onclick="HandleLogin">Entrar</button>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <p class="text-danger mt-2">@errorMessage</p>
+    }
+</div>
+
+@code {
+    private string email = "";
+    private string password = "";
+    private string errorMessage = "";
+
+    private async Task HandleLogin()
+    {
+        var request = new LoginRequest(email, password);
+        var success = await AuthService.Login(request);
+        
+        if (success)
+        {
+            NavManager.NavigateTo("/");
+        }
+        else
+        {
+            errorMessage = "Usuário ou senha inválidos.";
+        }
+    }
+}

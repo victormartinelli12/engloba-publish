@@ -1,4 +1,5 @@
 using EnglobaSystem.Api.Application.DTOs.Request;
+using EnglobaSystem.Api.Application.UseCases.Auth;
 using EnglobaSystem.Api.Application.UseCases.Users;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,7 +9,7 @@ public static class UserEndpoints
 {
     public static void MapUserEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/users")
+        var group = app.MapGroup("api/users")
             .WithTags("Users");
 
         group.MapPost("/", async (
@@ -17,6 +18,16 @@ public static class UserEndpoints
         {
             await useCase.ExecuteAsync(request);
             return Results.Created(); 
+        });
+
+        group.MapPost("/login", async (
+            [FromBody] LoginRequest request,
+            [FromServices] LoginUseCase useCase) =>
+        {
+            Console.WriteLine($"Recebido -> Email: {request.Email}, Senha: {request.Password}");
+
+            var token = await useCase.ExecuteAsync(request.Email, request.Password);
+            return Results.Ok(new { Token = token });
         });
 
         group.MapGet("/", async (

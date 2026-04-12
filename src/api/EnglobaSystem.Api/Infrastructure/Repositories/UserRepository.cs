@@ -1,4 +1,5 @@
 using EnglobaSystem.Api.Domain.Entities;
+using EnglobaSystem.Api.Domain.Enums;
 using EnglobaSystem.Api.Domain.Out;
 using EnglobaSystem.Api.Infrastructure.Data.Context;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ public sealed class UserRepository(AppDbContex db) : Repository<User>(db), IUser
 {
     public async Task<User?> FindUserByIdAsync(Guid id)
     {
-        return await DbSet
+        return await db.Users
             .Include(u => u.Member)
             .FirstOrDefaultAsync(u => u.Id == id);
     }
@@ -19,7 +20,8 @@ public sealed class UserRepository(AppDbContex db) : Repository<User>(db), IUser
         return await DbSet
             .AsNoTracking()
             .Include(u => u.Member)
-            .OrderBy(u => u.Email)
+            .OrderBy(u => u.CreatedAt)
+            .Where(x => x.Member!.Status == EMemberStatus.Active)
             .Skip(skip)
             .Take(take)
             .ToListAsync();
@@ -28,5 +30,12 @@ public sealed class UserRepository(AppDbContex db) : Repository<User>(db), IUser
     public async Task CreateUser(User user)
     {
         await CreateAsync(user);
+    }
+
+    public async Task<User?> FindByEmailAsync(string email)
+    {
+        return await DbSet
+            .Include(x => x.Member)
+            .FirstOrDefaultAsync(x => x.Email == email);
     }
 }

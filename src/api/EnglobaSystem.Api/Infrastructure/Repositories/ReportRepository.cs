@@ -29,4 +29,10 @@ public sealed class ReportRepository(AppDbContex db) : Repository<Report>(db), I
             .Where(r => r.StartTime.Month == month && r.StartTime.Year == year)
             .OrderByDescending(r => r.StartTime));
     }
+
+    public async Task<Report?> FindActiveByUserIdAsync(Guid userId)
+    {
+    return await DbSet
+        .FirstOrDefaultAsync(r => r.UserId == userId && r.EndTime == null);
+    }
 }

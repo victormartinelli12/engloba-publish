@@ -8,7 +8,7 @@ public static class MemberEndpoints
 {
     public static void MapMemberEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/members")
+        var group = app.MapGroup("api/members")
             .WithTags("Members");
 
         group.MapPost("/", async (
@@ -33,6 +33,19 @@ public static class MemberEndpoints
         {
             var response = await useCase.ExecuteAsync(month);
             return Results.Ok(response);
+        });
+
+        group.MapPatch("/inactivate/{userId}", async (
+            [FromRoute] string userId, 
+            [FromServices] InactivateMemberUseCase useCase) =>
+        {
+            if (!Guid.TryParse(userId, out var userGuid))
+            {
+                return Results.BadRequest("Invalid User ID format.");
+            }
+
+            await useCase.ExecuteAsync(userGuid);
+            return Results.NoContent();
         });
     }
 }

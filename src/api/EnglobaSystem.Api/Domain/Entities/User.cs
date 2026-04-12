@@ -6,7 +6,7 @@ namespace EnglobaSystem.Api.Domain.Entities;
 public sealed class User : Entity
 {
     public Guid MemberId { get; private set; }
-    public  Member? Member { get; private set; }
+    public Member? Member { get; private set; }
     public string Email { get; private set; } = string.Empty;
     public string Password { get; private set; } = string.Empty;
     public EMemberRole Role { get; private set; }
@@ -77,5 +77,10 @@ public sealed class User : Entity
 
         AccessLevel = accessLevel;
         SetUpdatedAt();
+    }
+    
+    public bool ValidatePassword(string password)
+    {
+        return this.Password == password;
     }
 }
