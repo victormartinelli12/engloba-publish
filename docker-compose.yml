@@ -7,18 +7,28 @@ services:
       POSTGRES_DB: englobaDB
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d englobaDB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   api:
     build:
       context: .
       dockerfile: src/api/EnglobaSystem.Api/Dockerfile
+    restart: always
     environment:
-      - ConnectionStrings__DefaultConnection=Host=database;Database=englobaDB;Username=postgres;Password=postgres
+      - ConnectionStrings__DefaultConnection=Host=database;Port=5432;Database=englobaDB;Username=postgres;Password=postgres
       - ASPNETCORE_URLS=http://+:5138
+      - Jwt__Key=Bo9wOK2zv0ZyvjImpWlFPzzSy5CnnmxsKlkRdLHbhAI
     ports:
       - "5138:5138"
     depends_on:
-      - database
+      database:
+        condition: service_healthy 
 
   app:
     build:
@@ -28,3 +38,6 @@ services:
       - "5249:80"
     depends_on:
       - api
+
+volumes:
+  postgres_data:
