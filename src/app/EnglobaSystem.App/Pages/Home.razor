@@ -2,6 +2,7 @@
 @using EnglobaSystem.Shared.DTOs.Response
 @using Microsoft.AspNetCore.Authorization
 @using System.Security.Claims
+@using EnglobaSystem.Shared.Enums
 @attribute [Authorize]
 @inject HttpClient Http
 @inject IJSRuntime JS
@@ -117,9 +118,11 @@
                     <button type="button" class="btn-close" @onclick="() => showAccessModal = false"></button>
                 </div>
                 <div class="modal-body">
+                    <label class="form-label">Selecione o novo nível:</label>
                     <select class="form-select" @bind="newAccessLevel">
-                        <option value="User">User</option>
-                        <option value="Admin">Admin</option>
+                        @* Forçando o valor para bater com o Enum *@
+                        <option value="@EAccessLevel.User.ToString()">User</option>
+                        <option value="@EAccessLevel.Admin.ToString()">Admin</option>
                     </select>
                 </div>
                 <div class="modal-footer">
@@ -343,22 +346,38 @@
         }
     }
 
-    private void PrepararAlterarAcesso() { newAccessLevel = selectedUser?.AccessLevel ?? "User"; showAccessModal = true; CloseMenu(); }
+    private void PrepararAlterarAcesso() 
+    { 
+        // Garante que o modal comece com o valor atual do usuário selecionado
+        newAccessLevel = selectedUser?.AccessLevel ?? "User"; 
+        showAccessModal = true; 
+        CloseMenu(); 
+    }
 
     private async Task ConfirmarAlterarAcesso()
     {
-        var req = new { UserId = selectedUser?.Id, AccessLevel = newAccessLevel };
+        // Se o nível selecionado for o mesmo que o usuário já tem, nem fazemos a request
+        if (selectedUser != null && newAccessLevel == selectedUser.AccessLevel)
+        {
+            await JS.InvokeVoidAsync("alert", "O usuário já possui este nível de acesso.");
+            showAccessModal = false;
+            return;
+        }
+
+        var req = new { UserId = selectedUser?.Id, NewLevel = newAccessLevel }; // Verifique se o DTO espera 'NewLevel' ou 'AccessLevel'
         var res = await Http.PatchAsJsonAsync("api/users/access-level", req);
         
         if (res.IsSuccessStatusCode) 
         { 
             await JS.InvokeVoidAsync("alert", "✅ Nível de acesso alterado!"); 
-            await LoadUsers(); 
+            await LoadUsers(); // Recarrega a lista para atualizar o estado local
             showAccessModal = false; 
         }
         else
         {
-            await JS.InvokeVoidAsync("alert", "❌ Erro ao alterar nível de acesso.");
+            var errorContent = await res.Content.ReadAsStringAsync();
+            Console.WriteLine($"Erro 400 da API: {errorContent}");
+            await JS.InvokeVoidAsync("alert", $"❌ Erro ao alterar: {errorContent}");
         }
     }
 

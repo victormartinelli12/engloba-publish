@@ -68,12 +68,7 @@ public sealed class User : Entity
 
     public void UpdateAccessLevel(EAccessLevel accessLevel)
     {
-        if (accessLevel == AccessLevel)
-        {
-            throw new DomainException("Access level is the same as the current access level", new Error(
-                "USER_ACCESS_LEVEL_SAME", "Access level is the same as the current access level"
-            ));
-        }
+        if (accessLevel == AccessLevel) return;
 
         AccessLevel = accessLevel;
         SetUpdatedAt();

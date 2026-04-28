@@ -16,14 +16,13 @@ public sealed class GetReportsOfMonthUseCase(IUnitOfWork uow)
         return reports.Select(r => {
             var hours = r.TotalTime?.TotalHours ?? 0;
             
-            // REGRA DE OURO: Se tem 1h ou mais, é COMPLETO.
             var calculatedStatus = hours >= 1.0 ? "Completed" : "Incompleted";
 
             return new MonthlyReportResponse(
                 $"{r.User?.Member?.FirstName} {r.User?.Member?.LastName}".Trim(),
                 hours,
                 calculatedStatus,
-                r.StartTime.ToString("dd/MM/yyyy HH:mm") // Enviamos a data já formatada
+                r.StartTime.ToString("dd/MM/yyyy HH:mm")
             );
         }).ToList();
     }

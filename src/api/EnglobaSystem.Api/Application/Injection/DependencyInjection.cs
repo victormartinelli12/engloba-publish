@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddScoped<GetMemberByIdUseCase>();
         services.AddScoped<GetBirthdaysOfMonthUseCase>();
         services.AddScoped<InactivateMemberUseCase>();
+        services.AddScoped<ListAvailableMembersUseCase>();
 
         services.AddScoped<LoginUseCase>();
         

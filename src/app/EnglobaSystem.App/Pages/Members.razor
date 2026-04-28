@@ -1,0 +1,245 @@
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Admin, HR")]
+
+@page "/members"
+@using EnglobaSystem.Shared.DTOs.Request
+@using EnglobaSystem.Shared.DTOs.Response
+@using EnglobaSystem.Shared.Enums
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Admin, HR")]
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>Engloba System - Gestão de Membros</PageTitle>
+
+<div class="container-fluid mt-4">
+    <div class="row g-4">
+        @* --- Formulário de Criação de Membro --- *@
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Novo Membro</h5>
+                </div>
+                <div class="card-body p-4">
+                    <EditForm Model="memberRequest" OnValidSubmit="HandleCreateMember">
+                        <DataAnnotationsValidator />
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Nome</label>
+                                <InputText class="form-control" @bind-Value="memberRequest.FirstName" placeholder="Ex: Victor" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Sobrenome</label>
+                                <InputText class="form-control" @bind-Value="memberRequest.LastName" placeholder="Ex: Souza" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Curso</label>
+                            <InputSelect class="form-select" @bind-Value="memberRequest.Degree">
+                                @foreach (var degree in Enum.GetValues<EDegree>())
+                                {
+                                    <option value="@degree">@degree</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">CPF (Apenas números)</label>
+                            <InputText class="form-control" @bind-Value="memberRequest.Document" placeholder="000.000.000-00" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Telefone</label>
+                            <InputText class="form-control" @bind-Value="memberRequest.PhoneNumber" placeholder="(22) 99999-9999" />
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Data de Nascimento</label>
+                            <InputDate class="form-control" @bind-Value="memberRequest.BirthDate" />
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 py-2 fw-bold shadow-sm">
+                            CADASTRAR MEMBRO
+                        </button>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+
+        @* --- Listagem de Membros Ativos (Sem Usuário) --- *@
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-primary fw-bold">Membros Disponíveis para Acesso</h5>
+                    <span class="badge bg-secondary">Aguardando vinculação</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 600px;">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">#</th>
+                                    <th>Nome Completo</th>
+                                    <th>Curso</th>
+                                    <th class="text-center">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (availableMembers == null)
+                                {
+                                    <tr><td colspan="4" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr>
+                                }
+                                else if (!availableMembers.Any())
+                                {
+                                    <tr><td colspan="4" class="text-center py-5 text-muted">Todos os membros ativos já possuem usuários vinculados.</td></tr>
+                                }
+                                else
+                                {
+                                    @foreach (var m in availableMembers)
+                                    {
+                                        <tr>
+                                            <td class="ps-4 text-muted">@m.ReadId</td>
+                                            <td class="fw-bold">@m.FullName</td>
+                                            <td>@m.Degree</td>
+                                            <td class="text-center">
+                                                <button class="btn btn-sm btn-outline-primary px-3" @onclick="() => OpenUserModal(m)">
+                                                    <i class="bi bi-shield-lock me-1"></i> Criar Usuário
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* --- Modal: Criação de Usuário --- *@
+@if (showUserModal)
+{
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.6);" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title">Configurar Acesso: @selectedMember?.FullName</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="() => showUserModal = false"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">E-mail Corporativo</label>
+                        <input type="email" class="form-control" @bind="userRequest.Email" placeholder="exemplo@engloba.com" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Senha Inicial</label>
+                        <input type="password" class="form-control" @bind="userRequest.Password" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-bold">Cargo no Sistema</label>
+                        <select class="form-select" @bind="userRequest.Role">
+                            @foreach (var role in Enum.GetValues<EMemberRole>())
+                            {
+                                <option value="@role">@role</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button class="btn btn-secondary" @onclick="() => showUserModal = false">Cancelar</button>
+                    <button class="btn btn-primary px-4" @onclick="HandleCreateUser">Confirmar e Ativar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    // Inicialização com valores padrão para evitar nulos
+    private CreateMemberRequest memberRequest = new() { BirthDate = DateTime.Today.AddYears(-20) };
+    private CreateUserRequest userRequest = new();
+    private List<MemberResponse>? availableMembers;
+    private bool showUserModal;
+    private MemberResponse? selectedMember;
+
+    protected override async Task OnInitializedAsync() => await LoadAvailableMembers();
+
+    private async Task LoadAvailableMembers() 
+    {
+        try 
+        {
+            availableMembers = await Http.GetFromJsonAsync<List<MemberResponse>>("api/members/available");
+        }
+        catch (Exception ex) 
+        {
+            Console.WriteLine($"Erro ao carregar: {ex.Message}");
+            availableMembers = new List<MemberResponse>(); 
+        }
+    }
+
+    private async Task HandleCreateMember()
+    {
+        try 
+        {
+            // --- AJUSTE CRÍTICO PARA FUNCIONAR COMO O INSOMNIA ---
+            // 1. Remove qualquer máscara/espaço que o usuário possa ter digitado (CPF e Telefone)
+            memberRequest.Document = new string(memberRequest.Document.Where(char.IsDigit).ToArray());
+            memberRequest.PhoneNumber = new string(memberRequest.PhoneNumber.Where(char.IsDigit).ToArray());
+            
+            // 2. Força a data para UTC (igual ao 'Z' que você usou no Insomnia)
+            memberRequest.BirthDate = DateTime.SpecifyKind(memberRequest.BirthDate, DateTimeKind.Utc);
+
+            var response = await Http.PostAsJsonAsync("api/members", memberRequest);
+
+            if (response.IsSuccessStatusCode)
+            {
+                await LoadAvailableMembers();
+                memberRequest = new CreateMemberRequest { BirthDate = DateTime.Today.AddYears(-20) }; 
+                await JS.InvokeVoidAsync("alert", "✅ Membro cadastrado com sucesso!");
+            }
+            else 
+            {
+                var errorBody = await response.Content.ReadAsStringAsync();
+                // Verifique o console do navegador (F12) para ver o erro da Factory
+                Console.WriteLine($"Erro da API: {errorBody}");
+                await JS.InvokeVoidAsync("alert", $"Erro da API: {errorBody}");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JS.InvokeVoidAsync("alert", "Erro de conexão: " + ex.Message);
+        }
+    }
+
+    private void OpenUserModal(MemberResponse member)
+    {
+        selectedMember = member;
+        userRequest = new CreateUserRequest 
+        { 
+            MemberId = member.Id, 
+            Role = EMemberRole.Projects 
+        }; 
+        showUserModal = true;
+    }
+
+    private async Task HandleCreateUser()
+    {
+        if (string.IsNullOrWhiteSpace(userRequest.Email) || userRequest.Password.Length < 8)
+        {
+            await JS.InvokeVoidAsync("alert", "⚠️ Verifique o e-mail e a senha (mín. 8 caracteres).");
+            return;
+        }
+
+        var response = await Http.PostAsJsonAsync("api/users", userRequest);
+        if (response.IsSuccessStatusCode)
+        {
+            showUserModal = false;
+            await LoadAvailableMembers();
+            await JS.InvokeVoidAsync("alert", "🚀 Usuário ativado com sucesso!");
+        }
+    }
+}

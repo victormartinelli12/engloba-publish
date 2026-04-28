@@ -23,4 +23,15 @@ public sealed class MemberRepository(AppDbContex db) : Repository<Member>(db), I
     {
         await CreateAsync(member);
     }
+
+    public async Task<IQueryable<Member>> GetAvailableMembersAsync()
+    {
+        // Pegamos primeiro os IDs de quem já é usuário
+        var userMemberIds = db.Users.Select(u => u.MemberId);
+
+        // Retornamos apenas os membros que NÃO estão nessa lista de IDs
+        return await Task.FromResult(DbSet
+            .AsNoTracking()
+            .Where(m => !userMemberIds.Contains(m.Id)));
+    }
 }

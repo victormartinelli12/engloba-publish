@@ -8,6 +8,7 @@ public static class MemberMapper
     public static MemberResponse ToResponse(this Member member)
     {
         return new MemberResponse(
+            member.Id, 
             member.ReadId,
             $"{member.FirstName} {member.LastName}",
             member.Degree.ToString(),

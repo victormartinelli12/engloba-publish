@@ -19,6 +19,13 @@ public static class MemberEndpoints
             return Results.Created();
         });
 
+        group.MapGet("/available", async (
+            [FromServices] ListAvailableMembersUseCase useCase) =>
+        {
+            var response = await useCase.ExecuteAsync();
+            return Results.Ok(response);
+        });
+
         group.MapGet("/{id:guid}", async (
             Guid id,
             [FromServices] GetMemberByIdUseCase useCase) =>
