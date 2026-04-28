@@ -1,0 +1,30 @@
+services:
+  database:
+    image: postgres:latest 
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: englobaDB
+    ports:
+      - "5432:5432"
+
+  api:
+    build:
+      context: .
+      dockerfile: src/api/EnglobaSystem.Api/Dockerfile
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=database;Database=englobaDB;Username=postgres;Password=postgres
+      - ASPNETCORE_URLS=http://+:5138
+    ports:
+      - "5138:5138"
+    depends_on:
+      - database
+
+  app:
+    build:
+      context: .
+      dockerfile: src/app/EnglobaSystem.App/Dockerfile
+    ports:
+      - "5249:80"
+    depends_on:
+      - api
