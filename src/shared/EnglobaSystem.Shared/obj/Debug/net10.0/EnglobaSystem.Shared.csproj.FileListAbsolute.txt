@@ -1,0 +1,12 @@
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/bin/Debug/net10.0/EnglobaSystem.Shared.deps.json
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/bin/Debug/net10.0/EnglobaSystem.Shared.dll
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/bin/Debug/net10.0/EnglobaSystem.Shared.pdb
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/EnglobaSystem.Shared.GeneratedMSBuildEditorConfig.editorconfig
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/EnglobaSystem.Shared.AssemblyInfoInputs.cache
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/EnglobaSystem.Shared.AssemblyInfo.cs
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/EnglobaSystem.Shared.csproj.CoreCompileInputs.cache
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/EnglobaSystem.Shared.sourcelink.json
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/EnglobaSystem.Shared.dll
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/refint/EnglobaSystem.Shared.dll
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/EnglobaSystem.Shared.pdb
+/home/victor/developer/EnglobaSystem/src/shared/EnglobaSystem.Shared/obj/Debug/net10.0/ref/EnglobaSystem.Shared.dll
